@@ -1,0 +1,6 @@
+# Credits and licenses
+
+- **Map:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The raw extract `data/osm/square.json` and derived `src/world/map.json` are available under the [Open Data Commons Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map generator is `tools/map.mjs`; see [the source register](docs/research/SOURCES.md) for the extract bounds and landmarks.
+- **Elevation:** [USGS 3DEP / National Map EPQS](https://apps.nationalmap.gov/epqs/), U.S. federal public-domain data; sample coordinates and source query URLs are preserved in `data/osm/elevation.json`.
+- **Runtime:** [Three.js](public/licenses/three.txt) (MIT) and [Rapier](public/licenses/rapier.txt) (Apache-2.0). [Vite](https://github.com/vitejs/vite/blob/main/LICENSE) (MIT), [TypeScript](https://github.com/microsoft/TypeScript/blob/main/LICENSE.txt) and [Playwright](https://github.com/microsoft/playwright/blob/main/LICENSE) (Apache-2.0) are development tools.
+- **Original game art:** geometry, texture maps, icon, UI, signage lettering, generated engine sound and social artwork are original to this build. The social image is an in-engine capture. No reference photos, third-party decals, copied automaker badges or proprietary map tiles are shipped. All referenced brands and places belong to their respective owners.

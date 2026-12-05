@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Bentonville Square Racer",
+  "short_name": "Square Racer",
+  "description": "An arcade racer around the real streets of downtown Bentonville, Arkansas.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#142123",
+  "theme_color": "#142123",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -2,7 +2,7 @@ import './touch.css';
 
 type Mode = 'auto' | 'keyboard' | 'touch' | 'tilt' | 'controller';
 type Scheme = Exclude<Mode, 'auto'>;
-type Action = 'camera' | 'reset' | 'pause';
+type Action = 'camera' | 'reset' | 'pause' | 'map';
 type TouchControl = 'steer' | 'pedals' | 'handbrake' | 'nitro';
 
 const left = ['KeyA', 'ArrowLeft'];
@@ -15,17 +15,19 @@ const keyActions: Record<string, Action> = {
   KeyC: 'camera',
   KeyR: 'reset',
   KeyP: 'pause',
+  KeyM: 'map',
   Escape: 'pause',
 };
-const padActions: [number, Action][] = [[3, 'camera'], [1, 'reset'], [9, 'pause']];
+const padActions: [number, Action][] = [[3, 'camera'], [1, 'reset'], [9, 'pause'], [8, 'map']];
 const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
 const deadzone = (n: number, zone: number) => Math.sign(n) * clamp((Math.abs(n) - zone) / (1 - zone));
 const padValue = (pad: Gamepad, index: number) => pad.buttons[index]?.value ?? 0;
 const padPressed = (pad: Gamepad, index: number) => !!pad.buttons[index]?.pressed || padValue(pad, index) > 0.5;
-const padSteer = (pad: Gamepad) => {
-  const steer = deadzone(pad.axes[0] ?? 0, 0.12);
-  return Math.sign(steer) * Math.abs(steer) ** 1.5 || Number(padPressed(pad, 15)) - Number(padPressed(pad, 14));
+const radial=(x:number,y:number,zone:number,curve:number)=>{
+  const size=Math.hypot(x,y),rate=clamp((size-zone)/(1-zone))**curve;
+  return size>zone?[x*rate/size,y*rate/size]:[0,0];
 };
+const padSteer=(pad:Gamepad)=>radial(pad.axes[0]??0,pad.axes[1]??0,.12,1.5)[0]||Number(padPressed(pad,15))-Number(padPressed(pad,14));
 
 export class Controls {
   steer = 0;
@@ -33,6 +35,8 @@ export class Controls {
   brake = 0;
   handbrake = false;
   nitro = false;
+  lookX=0;
+  lookY=0;
   scheme: Scheme = 'keyboard';
 
   private selection: Mode = 'auto';
@@ -153,6 +157,7 @@ export class Controls {
     if (this.scheme === 'controller') {
       if (!pad) return;
       this.steer = padSteer(pad);
+      [this.lookX,this.lookY]=radial(pad.axes[2]??0,pad.axes[3]??0,.15,1.35);
       this.throttle = clamp(padValue(pad, 7));
       this.brake = clamp(padValue(pad, 6));
       this.handbrake = padPressed(pad, 0);
@@ -242,6 +247,7 @@ export class Controls {
 
   private resetOutputs(): void {
     this.steer = this.throttle = this.brake = 0;
+    this.lookX=this.lookY=0;
     this.handbrake = this.nitro = false;
   }
 

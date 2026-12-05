@@ -1,0 +1,9 @@
+.git
+node_modules
+dist
+artifacts
+probe.html
+src/__atmo_probe.ts
+tools/atmo-*.mjs
+tools/diag*.mjs
+.env*
