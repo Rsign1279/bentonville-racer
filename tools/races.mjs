@@ -64,6 +64,7 @@ class Pilot {
     this.stuckSince = null;
     this.reverseUntil = -1;
     this.stuckEvents = [];
+    this.driftBox = [-2, 34, -14, 26];
   }
 
   prevOf(i) {
@@ -92,19 +93,21 @@ class Pilot {
   }
 
   drift(d) {
-    const t = d.race.elapsed;
-    // Build speed straight, then hold a long handbrake slide and keep it alive in cycles.
-    let steer = 1, throttle = 1, brake = 0, handbrake = false, nitro = false;
-    if (d.speed < 8) {
-      handbrake = false;
-      steer = 0.55;
-      throttle = 1;
+    // The start street runs east into open ground past downtown; drift there in a loose loop.
+    const inField = d.x >= this.driftBox[0] && d.x <= this.driftBox[1] && d.z >= this.driftBox[2] && d.z <= this.driftBox[3];
+    let steer = 0, throttle = 1, brake = 0, handbrake = false, nitro = false;
+    if (d.x < 2) {
+      steer = 0.02; // launch straight east out of the start line
+    } else if (!inField) {
+      const err = wrap(Math.atan2(16 - d.x, 8 - d.z) - this.heading);
+      steer = clamp(err * 1.4);
+      if (d.speed > 12) throttle = 0.2;
     } else {
-      const phase = t % 1.9;
-      handbrake = phase < 0.95;
-      if (!handbrake && phase > 1.35) steer = 0.75; // ease back so the car does not spin to a stop
-      if (d.speed > (this.keyboard ? 16 : 20)) throttle = 0.25;
-      if (d.speed > (this.keyboard ? 21 : 26)) { throttle = 0; brake = 0.35; }
+      steer = 1; // right-hand donut
+      handbrake = d.speed > 8;
+      if (d.speed < 6) { handbrake = false; throttle = 1; }
+      if (d.speed > 18) throttle = 0.15;
+      if (d.speed > 24) { throttle = 0; brake = 0.35; }
     }
     this.lastSteer = steer;
     return {steer, throttle, brake, handbrake, nitro};
@@ -112,7 +115,6 @@ class Pilot {
 
   update(d) {
     this.updateHeading(d);
-    if (this.mode === 'drift') return this.drift(d);
     if (d.race.countdown === 0 && d.race.elapsed > 1 && d.speed < 0.4 && this.reverseUntil < d.race.elapsed) {
       this.stuckSince = this.stuckSince ?? d.race.elapsed;
       if (d.race.elapsed - this.stuckSince > 0.9) {
@@ -122,6 +124,7 @@ class Pilot {
       }
     } else if (d.speed > 1) this.stuckSince = null;
     if (this.reverseUntil > d.race.elapsed) return {steer: -Math.sign(this.lastSteer || 1) * 0.5, throttle: 0, brake: 1, handbrake: false, nitro: false};
+    if (this.mode === 'drift') return this.drift(d);
 
     const i = Math.max(0, Math.min(this.nodes.length - 1, d.race.index));
     const target = this.nodes[i];
@@ -234,6 +237,7 @@ function summarise({mode, input, cfg, debug, samples, gates, startedAt, finished
     topSpeedMs: samples.reduce((m, s) => Math.max(m, s.speed ?? 0), 0),
     pathLengthM: samples.reduce((sum, s, i) => i ? sum + Math.hypot(s.x - samples[i - 1].x, s.z - samples[i - 1].z) : 0, 0),
     samples: samples.length,
+    maxChain: samples.reduce((m, s) => Math.max(m, s.chain ?? 0), 0),
     last: last ? {x: +last.x.toFixed(1), z: +last.z.toFixed(1), speed: +last.speed.toFixed(1)} : null
   };
 }
@@ -249,8 +253,8 @@ async function runEvent(page, mode, input, cfg, route, counters) {
   const deadline = Date.now() + cfg.limit * 1000;
   let nextSample = 0;
   while (Date.now() < deadline) {
-    let d;
-    try { d = await page.evaluate(() => window.__racer.debug()); }
+    let d, hud = '';
+    try { ({d, hud} = await page.evaluate(() => ({d: window.__racer.debug(), hud: document.querySelector('[data-ui="run"]')?.textContent ?? ''}))); }
     catch (error) { counters.error = String(error); break; }
     debug = d;
     if (d.race.index !== prevIndex || d.race.lap !== prevLap) {
@@ -260,7 +264,8 @@ async function runEvent(page, mode, input, cfg, route, counters) {
     }
     if (Date.now() >= nextSample) {
       nextSample = Date.now() + 100;
-      samples.push({t: +d.race.elapsed.toFixed(2), x: d.x, z: d.z, speed: +d.speed.toFixed(2), index: d.race.index, lap: d.race.lap});
+      const chain = Number((hud.match(/\+ (\d+) pts/) || [])[1] || 0);
+      samples.push({t: +d.race.elapsed.toFixed(2), x: d.x, z: d.z, speed: +d.speed.toFixed(2), index: d.race.index, lap: d.race.lap, points: +d.race.points.toFixed(1), chain, hud});
     }
     if (d.race.finished) { finishedAt = Date.now(); break; }
     const cmd = pilot.update(d);

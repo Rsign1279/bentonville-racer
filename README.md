@@ -35,12 +35,15 @@ With the preview listening:
 node tools/audit-map.mjs
 node tools/physics.mjs
 node tools/release-smoke.mjs
+node tools/races.mjs --input=gamepad
 node tools/performance.mjs
-node tools/performance.mjs --weather=rain --out=artifacts/rain
+node tools/performance.mjs --weather=rain --hour=22 --out=artifacts/rain
 node tools/shots.mjs
 ```
 
 Browser probes require a Playwright Chromium installation (`npx playwright install chromium`). The performance gate assumes a hardware adapter. The phone and Chromebook profiles are desktop Chromium emulations, not target hardware measurements.
+
+The race replay uses a mocked standard Gamepad API to drive through the actual controls; it does not substitute for a physical Xbox check.
 
 ## Accuracy and credits
 
