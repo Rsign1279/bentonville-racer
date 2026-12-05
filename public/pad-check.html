@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101b20">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./pad-check.css">
+  <script src="./pad-check.js" defer></script>
+  <title>Xbox controller check · Ozark After Hours</title>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Ozark After Hours / Field tools</p>
+      <h1>Xbox controller check</h1>
+      <p>Connect your controller, then press a button over this page to let the browser see it. There’s no time limit. This page doesn’t start the game or touch its saves.</p>
+    </header>
+    <section class="panel" aria-labelledby="device-heading">
+      <h2 id="device-heading">Device</h2><p id="device" role="status">Waiting for a controller…</p>
+      <div class="buttons">
+        <button id="rumble" disabled>Test rumble</button>
+        <button id="yes" hidden>I felt it</button><button id="no" hidden>I didn’t feel it</button>
+        <button id="download">Download JSON</button><button id="copy">Copy JSON</button>
+      </div>
+      <p id="action" role="status">Results stay in this browser. Nothing is uploaded.</p>
+    </section>
+    <section class="panel" aria-labelledby="check-heading">
+      <div class="section-title"><h2 id="check-heading">Input checklist</h2><strong id="progress" role="status">0 / 25</strong></div>
+      <p>Move one control at a time. For the triggers, squeeze slowly all the way in, then release fully.</p>
+      <ol id="checks"></ol>
+    </section>
+    <section class="panel" aria-labelledby="raw-heading">
+      <h2 id="raw-heading">Live browser input</h2>
+      <p>Browser-standard indices are shown even when a device doesn’t have a matching checklist.</p>
+      <div class="raw"><div><h3>Axes</h3><pre id="axes">—</pre></div><div><h3>Buttons</h3><pre id="buttons">—</pre></div></div>
+    </section>
+    <p class="foot"><a href="./">Back to Ozark After Hours</a></p>
+  </main>
+</body>
+</html>

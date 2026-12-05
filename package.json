@@ -1,5 +1,5 @@
 {
-  "name": "bentonville-square-racer",
+  "name": "ozark-after-hours",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,10 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "node tools/verify.mjs",
+    "verify:contracts": "node tools/playthrough.mjs",
+    "verify:gpu": "node tools/perf.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.3",

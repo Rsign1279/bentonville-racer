@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "x": 36,
+  "z": 44,
+  "yaw": 1.2345,
+  "cash": 3427,
+  "health": 87.5,
+  "hour": 21.85,
+  "stars": 2,
+  "activities": {
+    "job": "delivery",
+    "phase": "route",
+    "step": 0,
+    "left": 137.4,
+    "interior": "",
+    "taken": false,
+    "tracked": 2,
+    "offRide": 0,
+    "exposure": 0,
+    "time": 42.6,
+    "economy": {
+      "owned": 5,
+      "collected": 3,
+      "insured": true
+    }
+  },
+  "vehicle": {
+    "kind": "Courier",
+    "color": 4178080,
+    "damage": 12,
+    "odometer": 842.5
+  }
+}
