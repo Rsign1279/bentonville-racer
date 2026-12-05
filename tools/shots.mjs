@@ -5,7 +5,7 @@ const browser=await launch(),out='artifacts/after';
 const scenes=[
   {name:'square-day',query:'?view=square&hour=14'},
   {name:'square-night',query:'?view=square&hour=22',night:true},
-  {name:'square-dusk',query:'?view=night&hour=18.6'},
+  {name:'square-dusk',query:'?view=night&hour=16.75'},
   {name:'wet-night-chase',query:'?hour=22&weather=rain',night:true,wet:true},
   {name:'cockpit-speed',query:'?hour=16',cockpit:true},
   {name:'street-level',query:'?view=street&hour=14'},

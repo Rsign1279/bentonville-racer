@@ -2,6 +2,8 @@
 
 A standalone, browser arcade racer around the real street grid of downtown Bentonville, Arkansas. Free drive, a checkpoint sprint, a two-lap time trial and a 45-second drift session share the same world. This is a procedural game, not photogrammetry, a driving simulator, or a map of all of Bentonville.
 
+**Play:** [bentonville-racer.vercel.app](https://bentonville-racer.vercel.app/)
+
 ## Play
 
 Select **Start driving**. Open **Pause** to choose a car, event, weather, time of day or graphics preset. Event times and drift records are stored on this browser only. Landscape is recommended on phones.

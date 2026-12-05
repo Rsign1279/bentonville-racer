@@ -5,7 +5,7 @@ const flag=name=>process.argv.includes(`--${name}`);
 if(arg('url',''))process.env.VERIFY_URL=arg('url','');
 const {drive,launch,observe,sample,state,url}=await import('./browser.mjs');
 const FRAMES=Number(arg('frames',flag('quick')?90:240))||240,OUT=arg('out','artifacts'),TOLERANCE=0.5;
-const WEATHER=arg('weather',''),ASSERTS=!flag('no-assert'),SHOTS=`${OUT}/performance`;
+const WEATHER=arg('weather',''),HOUR=arg('hour',''),ASSERTS=!flag('no-assert'),SHOTS=`${OUT}/performance`;
 const PRESETS=['performance','balanced','cinematic'];
 const PROFILES=[
   {id:'desktop-1080p',label:'Desktop 1920×1080 · hardware GPU',width:1920,height:1080,dpr:1,cpu:1,mobile:false,touch:false},
@@ -13,12 +13,12 @@ const PROFILES=[
   {id:'iphone-12',label:'iPhone 12 class 844×390 · DPR 3 · touch · 4× CPU',width:844,height:390,dpr:3,cpu:4,mobile:true,touch:true},
   {id:'chromebook',label:'Chromebook 1280×720 · 4× CPU',width:1280,height:720,dpr:1,cpu:4,mobile:false,touch:false},
 ];
-const BUDGETS={'desktop-1080p':{performance:60,balanced:60,cinematic:45},'pixel-6':{balanced:60},'iphone-12':{balanced:60},chromebook:{}};
+const BUDGETS={'desktop-1080p':{performance:60,balanced:60,cinematic:45},'pixel-6':{performance:60,balanced:60,cinematic:45},'iphone-12':{performance:60,balanced:60,cinematic:45},chromebook:{}};
 const qualityName=q=>typeof q==='string'?q:q?.preset??q?.name??null;
 
 await mkdir(SHOTS,{recursive:true});
 const browser=await launch();
-const summary={generatedAt:new Date().toISOString(),url,browser:'Chromium (Playwright channel chromium, ANGLE D3D11)',framesPerProbe:FRAMES,fpsTolerance:TOLERANCE,weather:WEATHER||'clear',profiles:[],assertions:[],status:'running'};
+const summary={generatedAt:new Date().toISOString(),url,browser:'Chromium (Playwright channel chromium, ANGLE D3D11)',framesPerProbe:FRAMES,fpsTolerance:TOLERANCE,weather:WEATHER||'clear',hour:HOUR||'default',profiles:[],assertions:[],status:'running'};
 let page;
 try{
   for(const profile of PROFILES){
@@ -31,8 +31,10 @@ try{
       const run={profile:profile.id,preset,budget:BUDGETS[profile.id]?.[preset]??null,screenshot:shot,expectedBuffer:`${Math.round(profile.width*profile.dpr)}×${Math.round(profile.height*profile.dpr)}`};
       if(profile.cpu>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:profile.cpu});
       try{
-        await drive(page,`?quality=${preset}${WEATHER?`&weather=${WEATHER}`:''}`);
+        await drive(page,`?quality=${preset}${WEATHER?`&weather=${WEATHER}`:''}${HOUR?`&hour=${HOUR}`:''}`);
         await page.keyboard.press('r');
+        if(WEATHER==='rain'||WEATHER==='storm')await page.waitForFunction(()=>window.__racer.debug().wet>.60);
+        if(Number(HOUR)>20)await page.waitForFunction(()=>window.__racer.debug().duty.night>.80);
         await page.keyboard.down('ArrowUp');
         await page.waitForTimeout(900);
         Object.assign(run,await sample(page,FRAMES));

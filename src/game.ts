@@ -34,6 +34,7 @@ export async function game(root:HTMLElement, progress:(text:string)=>void){
   const atmosphere=new Atmosphere(scene,r);
   atmosphere.hour=params.has('hour')?clamp(Number(params.get('hour'))||0,0,23.99):15.3;
   atmosphere.weather=pick(weathers,params.get('weather'),'clear');
+  let cycling=false,metric=stored('units')==='kmh';
   progress('Building the downtown blocks…');const city=new City(scene,mobile?0:1);
   progress('Starting raycast suspension…');const world=await createPhysics(city.colliders,!!map.elevation.length);
   let spec=cars[0],car=buildCar(spec);scene.add(car.root);
@@ -71,7 +72,7 @@ export async function game(root:HTMLElement, progress:(text:string)=>void){
   }
   function toggle(to=!paused){paused=to;el('pause').hidden=!paused;input.clear();if(paused)el('resume').focus();else canvas.focus()}
   const resize=()=>{
-    const w=root.clientWidth||innerWidth,h=root.clientHeight||innerHeight,cap=software?.63:mobile?(quality==='performance'?.91:quality==='balanced'?1.08:1.35):quality==='cinematic'?1.5:1;
+    const w=root.clientWidth||innerWidth,h=root.clientHeight||innerHeight,cap=software?.63:mobile?(quality==='performance'?.91:quality==='balanced'?1.08:1.15):quality==='cinematic'?1.5:1;
     r.setPixelRatio(Math.min(devicePixelRatio,cap));r.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();
   };
   window.addEventListener('resize',resize);
@@ -93,7 +94,11 @@ export async function game(root:HTMLElement, progress:(text:string)=>void){
   events.dataset.ui='event';
   options('Quality',tiers,quality,k=>k[0].toUpperCase()+k.slice(1),v=>{quality=v;save('quality',v);resize()}).dataset.ui='quality';
   options('Weather',weathers,atmosphere.weather,k=>k[0].toUpperCase()+k.slice(1),v=>{atmosphere.weather=v}).dataset.ui='weather';
-  options('Time', ['day','golden','night'] as const,atmosphere.hour>19?'night':'day',k=>({day:'Daylight',golden:'Golden hour',night:'Night'}[k]),v=>{atmosphere.hour={day:14.2,golden:18.5,night:22}[v]}).dataset.ui='time';
+  options('Time', ['day','golden','night'] as const,atmosphere.hour>19?'night':'day',k=>({day:'Daylight',golden:'Golden hour',night:'Night'}[k]),v=>{atmosphere.hour={day:14.2,golden:16.75,night:22}[v]}).dataset.ui='time';
+  const timeCycle=document.createElement('input');timeCycle.type='checkbox';
+  field('Advance time while driving',timeCycle).onchange=()=>{cycling=timeCycle.checked};
+  options('Speed units',['mph','kmh'],metric?'kmh':'mph',k=>k==='mph'?'MPH':'KM/H',v=>{metric=v==='kmh';el('units').textContent=metric?'KM/H':'MPH';save('units',v)});
+  el('units').textContent=metric?'KM/H':'MPH';
   const holiday=document.createElement('input');holiday.type='checkbox';holiday.checked=seasonal;
   field('Seasonal lights at night',holiday).onchange=()=>{seasonal=holiday.checked};
   const sound=document.createElement('input');sound.type='range';sound.min='0';sound.max='1';sound.step='.05';sound.value=stored('volume')??String(motor.volume);motor.volume=Number(sound.value);
@@ -112,6 +117,15 @@ export async function game(root:HTMLElement, progress:(text:string)=>void){
   const idle={steer:0,throttle:0,brake:0,handbrake:false,nitro:false};
   root.addEventListener('pointerdown',()=>motor.start(),{once:true});
   window.addEventListener('keydown',()=>motor.start(),{once:true});
+  let awake:WakeLockSentinel|undefined,pendingWake=false;
+  const wake=async()=>{
+    if(!mobile||paused||document.hidden||awake||pendingWake||!navigator.wakeLock)return;
+    pendingWake=true;
+    try{const next=await navigator.wakeLock.request('screen');awake=next;next.addEventListener('release',()=>{if(awake===next)awake=undefined},{once:true})}
+    catch{}finally{pendingWake=false}
+  };
+  root.addEventListener('pointerdown',()=>{void wake()},{once:true});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void wake()});
   let rumbleAt=0;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;toggle(true);toast('Graphics context lost. Waiting for browser recovery.')});
   canvas.addEventListener('webglcontextrestored',()=>{lost=false;resize();toast('Graphics restored · Resume to continue')});
@@ -127,6 +141,7 @@ export async function game(root:HTMLElement, progress:(text:string)=>void){
     }
     const p=vehicle.body.translation(),q=vehicle.body.rotation();worldPos.set(p.x,p.y,p.z);tempQ.set(q.x,q.y,q.z,q.w);
     if(Math.hypot(p.x,p.z)>map.radius+100||p.y< -8){reset();return}
+    if(cycling&&!paused)atmosphere.hour=(atmosphere.hour+dt*.025)%24;
     atmosphere.update(dt,p.x,p.z,quality);city.wet(atmosphere.wet);city.night(atmosphere.darkness);
     festival(seasonal&&quality!=='performance',atmosphere.darkness,canvas.height);
     if(!paused)race.update(dt,p.x,p.z,vehicle.speed,vehicle.lateral);
@@ -141,7 +156,7 @@ export async function game(root:HTMLElement, progress:(text:string)=>void){
     forward.set(0,0,1).applyQuaternion(tempQ);forward.y=0;forward.normalize();camSide.set(forward.z,0,-forward.x);
     headlight.position.copy(worldPos).addScaledVector(forward,2.28);headlight.position.y+=.43;
     headlight.target.position.copy(worldPos).addScaledVector(forward,36);headlight.target.position.y-=1.7;headlight.intensity=atmosphere.darkness*(quality==='performance'?24:62);
-    wetRoad(atmosphere.wet,quality,p.x,p.z);
+    wetRoad(atmosphere.wet,mobile?'balanced':quality,p.x,p.z);
     life.update(paused?0:dt,p.x,p.z,vehicle.speed,vehicle.lateral,forward.x,forward.z,race.mode==='drive',quality,atmosphere.wet);
     aim.copy(worldPos).addScaledVector(forward,view===2?25:3.1);
     if(view===2){eye.copy(worldPos).addScaledVector(forward,1.0).addScaledVector(camSide,-.28);eye.y+=1.02;aim.y+=.72}
@@ -149,11 +164,11 @@ export async function game(root:HTMLElement, progress:(text:string)=>void){
     else {const d=(view===1?4.4:6.65)+Math.min(4,vehicle.speed*.064),a=input.lookX*1.45;eye.copy(worldPos).addScaledVector(forward,-d*Math.cos(a)).addScaledVector(camSide,d*Math.sin(a));eye.y+=(view===1?1.85:2.68)-input.lookY*1.55;aim.y+=.65}
     if(fixed){eye.set(fixed[0],groundHeight(fixed[0],fixed[2])+fixed[1],fixed[2]);aim.set(fixed[3],fixed[4],fixed[5])}
     const k=fixed||!staticFrame||view===2?1:1-Math.exp(-dt*10.6);camera.position.lerp(eye,k);look.lerp(aim,k);camera.lookAt(look);
-    staticFrame+=dt;if(frames%18===0||staticFrame===dt)city.stream(p.x,p.z,quality==='performance'?205:quality==='balanced'?330:510);
+    staticFrame+=dt;if(frames%18===0||staticFrame===dt)city.stream(p.x,p.z,quality==='performance'?(mobile?185:205):quality==='balanced'?(mobile?265:330):mobile?335:510);
     const fov=fixed?fixed[6]:(view===2?66:61)+(reduced?0:Math.min(10,vehicle.speed*.18));if(Math.abs(camera.fov-fov)>.15){camera.fov=fov;camera.updateProjectionMatrix()}
     r.render(scene,camera);
     nextUI+=dt;if(nextUI>.085){
-      nextUI=0;el('speed').textContent=String(Math.round(vehicle.speed*2.23694));el('gear').textContent=vehicle.signed<-.6?'R':String(vehicle.gear);
+      nextUI=0;el('speed').textContent=String(Math.round(vehicle.speed*(metric?3.6:2.23694)));el('gear').textContent=vehicle.signed<-.6?'R':String(vehicle.gear);
       el('rpm').style.transform=`scaleX(${vehicle.rpm/7100})`;el('scheme').textContent=input.scheme.toUpperCase();el('detect').textContent=input.scheme;
       el('fps').textContent=`${Math.round(Math.min(frames,120)*1000/sum)} FPS`;
       el('run').textContent=race.status;race.draw(p.x,p.z,Math.atan2(forward.x,forward.z));
